@@ -629,6 +629,24 @@ def register_admin_routes(app):
                 set_app_setting("translate_endpoint", translate_endpoint)
                 set_app_setting("translate_enabled", translate_enabled)
                 flash("邮件翻译配置已保存", "success")
+            elif action == "password":
+                from werkzeug.security import check_password_hash, generate_password_hash
+
+                from app.repositories.settings_repo import get_admin_password_hash
+
+                current_password = request.form.get("current_password") or ""
+                new_password = request.form.get("new_password") or ""
+                confirm_password = request.form.get("confirm_password") or ""
+                if not check_password_hash(get_admin_password_hash(), current_password):
+                    flash("当前密码不正确", "error")
+                elif len(new_password) < 8:
+                    flash("新密码至少 8 位", "error")
+                elif new_password != confirm_password:
+                    flash("两次输入的新密码不一致", "error")
+                else:
+                    set_app_setting("admin_password_hash", generate_password_hash(new_password))
+                    session.clear()
+                    return redirect(url_for("login", password_changed="1"))
             else:
                 flash("未知的操作类型", "error")
         except Exception as e:

@@ -27,7 +27,7 @@ from email import message_from_bytes
 from email.header import decode_header, make_header
 from email.utils import format_datetime, getaddresses, parseaddr
 
-from app.config import ADMIN_PASSWORD_HASH, ADMIN_USERNAME
+from app.config import ADMIN_USERNAME
 from app.repositories.db import get_db_conn
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -300,9 +300,11 @@ def check_login(username: str, password: str):
         return None, False
     try:
         from werkzeug.security import check_password_hash
+
+        from app.repositories.settings_repo import get_admin_password_hash
     except ImportError:
         return None, False
-    if username == ADMIN_USERNAME and check_password_hash(ADMIN_PASSWORD_HASH, password):
+    if username == ADMIN_USERNAME and check_password_hash(get_admin_password_hash(), password):
         return ADMIN_USERNAME, True
     return None, False
 
