@@ -1,42 +1,10 @@
-"""清理服务模块。"""
+"""清理服务模块。
 
-from datetime import datetime, timedelta
-from pathlib import Path
-
-from app.config import LAST_CLEANUP_FILE
-from app.constants import CLEANUP_INTERVAL_DAYS, EMAILS_TO_KEEP
-from app.repositories.db import get_db_conn
-
-TRASH_RETENTION_DAYS = 30
+2026-11-24 用户要求取消自动清理：不再删除超过 1000 封的旧邮件，
+也不再清理 30 天以上的回收站；手动删除不受影响。
+run_cleanup_if_needed 保留为空操作，调用处（message_service）不用改。
+"""
 
 
 def run_cleanup_if_needed():
-    now = datetime.now()
-    cleanup_file = Path(LAST_CLEANUP_FILE)
-    if cleanup_file.exists():
-        try:
-            last_cleanup_time = datetime.fromisoformat(cleanup_file.read_text(encoding="utf-8").strip())
-            if now - last_cleanup_time < timedelta(days=CLEANUP_INTERVAL_DAYS):
-                return
-        except Exception:
-            pass
-
-    conn = get_db_conn()
-    conn.execute(
-        "DELETE FROM received_email_attachments WHERE email_id IN (SELECT id FROM received_emails WHERE ifnull(is_deleted, 0) = 1 AND deleted_at IS NOT NULL AND deleted_at < datetime('now', ?))",
-        (f"-{TRASH_RETENTION_DAYS} days",),
-    )
-    conn.execute(
-        "DELETE FROM received_emails WHERE ifnull(is_deleted, 0) = 1 AND deleted_at IS NOT NULL AND deleted_at < datetime('now', ?)",
-        (f"-{TRASH_RETENTION_DAYS} days",),
-    )
-    conn.execute(
-        f"DELETE FROM received_email_attachments WHERE email_id IN (SELECT id FROM received_emails WHERE ifnull(is_deleted, 0) = 0 AND id NOT IN (SELECT id FROM received_emails WHERE ifnull(is_deleted, 0) = 0 ORDER BY id DESC LIMIT {EMAILS_TO_KEEP}))"
-    )
-    conn.execute(
-        f"DELETE FROM received_emails WHERE ifnull(is_deleted, 0) = 0 AND id NOT IN (SELECT id FROM received_emails WHERE ifnull(is_deleted, 0) = 0 ORDER BY id DESC LIMIT {EMAILS_TO_KEEP})"
-    )
-    conn.commit()
-    conn.close()
-
-    cleanup_file.write_text(now.isoformat(), encoding="utf-8")
+    return
